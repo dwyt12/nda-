@@ -1,0 +1,19 @@
+[debug] [2026-04-18T07:09:15.621Z] ----------------------------------------------------------------------
+[debug] [2026-04-18T07:09:15.623Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\KatoA\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js init
+[debug] [2026-04-18T07:09:15.624Z] CLI Version:   15.15.0
+[debug] [2026-04-18T07:09:15.624Z] Platform:      win32
+[debug] [2026-04-18T07:09:15.624Z] Node Version:  v25.8.1
+[debug] [2026-04-18T07:09:15.624Z] Time:          Sat Apr 18 2026 15:09:15 GMT+0800 (Philippine Standard Time)
+[debug] [2026-04-18T07:09:15.624Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  C:\Users\KatoA\OneDrive\Desktop\nda-management-system
+
