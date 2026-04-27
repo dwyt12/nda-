@@ -3,10 +3,11 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
   signInWithPopup,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  sendPasswordResetEmail
 } from 'firebase/auth';
 import { auth, db } from '../firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 
 export const Login = ({ onLogin }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -15,7 +16,11 @@ export const Login = ({ onLogin }) => {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
 
+  // Email/Password Login
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -42,6 +47,7 @@ export const Login = ({ onLogin }) => {
     }
   };
 
+  // Google Sign-In
   const handleGoogleSignIn = async () => {
     setError('');
     setLoading(true);
@@ -50,7 +56,7 @@ export const Login = ({ onLogin }) => {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       
-      // Check if this is a new user (first time signing in with Google)
+      // Check if user exists in Firestore
       const userRef = doc(db, 'users', result.user.uid);
       const userDoc = await getDoc(userRef);
       
@@ -72,10 +78,33 @@ export const Login = ({ onLogin }) => {
     }
   };
 
+  // Forgot Password
+  const handleForgotPassword = async () => {
+    if (!resetEmail) {
+      setResetMessage('Please enter your email address');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, resetEmail);
+      setResetMessage('✅ Password reset email sent! Check your inbox.');
+      setTimeout(() => {
+        setShowForgotPassword(false);
+        setResetMessage('');
+        setResetEmail('');
+      }, 3000);
+    } catch (err) {
+      setResetMessage('❌ Error: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -83,65 +112,71 @@ export const Login = ({ onLogin }) => {
     }}>
       <div style={{
         background: 'white',
-        borderRadius: '12px',
-        padding: '32px',
+        borderRadius: '16px',
+        padding: '40px',
         width: '100%',
-        maxWidth: '400px',
-        boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)'
+        maxWidth: '450px',
+        boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
       }}>
-        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#667eea', marginBottom: '8px' }}>
-            NDA Manager
+        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+          <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#1e3c72', marginBottom: '8px' }}>
+            📄 NDA MANAGEMENT SYSTEM
           </h1>
-          <p style={{ color: '#666' }}>Secure Confidentiality Agreement Management</p>
+          <p style={{ color: '#666', fontSize: '14px' }}>Generate, Store & Track Non-Disclosure Agreements</p>
         </div>
         
-        <div style={{ display: 'flex', marginBottom: '24px', borderBottom: '1px solid #e5e7eb' }}>
+        {/* Tab Buttons */}
+        <div style={{ display: 'flex', marginBottom: '30px', gap: '10px' }}>
           <button 
             style={{
               flex: 1,
-              padding: '8px',
+              padding: '12px',
               border: 'none',
-              background: 'none',
+              borderRadius: '8px',
               cursor: 'pointer',
-              fontWeight: isLogin ? 'bold' : 'normal',
-              color: isLogin ? '#667eea' : '#666',
-              borderBottom: isLogin ? '2px solid #667eea' : 'none'
+              fontWeight: 'bold',
+              fontSize: '16px',
+              background: isLogin ? '#1e3c72' : '#f0f0f0',
+              color: isLogin ? 'white' : '#666',
+              transition: 'all 0.3s'
             }}
             onClick={() => setIsLogin(true)}
           >
-            Login
+            LOGIN
           </button>
           <button 
             style={{
               flex: 1,
-              padding: '8px',
+              padding: '12px',
               border: 'none',
-              background: 'none',
+              borderRadius: '8px',
               cursor: 'pointer',
-              fontWeight: !isLogin ? 'bold' : 'normal',
-              color: !isLogin ? '#667eea' : '#666',
-              borderBottom: !isLogin ? '2px solid #667eea' : 'none'
+              fontWeight: 'bold',
+              fontSize: '16px',
+              background: !isLogin ? '#1e3c72' : '#f0f0f0',
+              color: !isLogin ? 'white' : '#666',
+              transition: 'all 0.3s'
             }}
             onClick={() => setIsLogin(false)}
           >
-            Register
+            REGISTER
           </button>
         </div>
         
         {error && (
           <div style={{
             background: '#fee2e2',
-            color: '#991b1b',
+            color: '#dc2626',
             padding: '12px',
             borderRadius: '8px',
-            marginBottom: '16px',
+            marginBottom: '20px',
             fontSize: '14px'
           }}>
             {error}
           </div>
         )}
         
+        {/* Email/Password Form */}
         <form onSubmit={handleSubmit}>
           {!isLogin && (
             <input
@@ -151,12 +186,15 @@ export const Login = ({ onLogin }) => {
               onChange={(e) => setName(e.target.value)}
               style={{
                 width: '100%',
-                padding: '10px',
-                border: '1px solid #d1d5db',
+                padding: '14px',
+                border: '2px solid #e5e7eb',
                 borderRadius: '8px',
-                marginBottom: '12px',
-                fontSize: '14px'
+                marginBottom: '16px',
+                fontSize: '14px',
+                transition: 'border 0.3s'
               }}
+              onFocus={(e) => e.target.style.borderColor = '#1e3c72'}
+              onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
               required
             />
           )}
@@ -167,12 +205,14 @@ export const Login = ({ onLogin }) => {
             onChange={(e) => setEmail(e.target.value)}
             style={{
               width: '100%',
-              padding: '10px',
-              border: '1px solid #d1d5db',
+              padding: '14px',
+              border: '2px solid #e5e7eb',
               borderRadius: '8px',
-              marginBottom: '12px',
+              marginBottom: '16px',
               fontSize: '14px'
             }}
+            onFocus={(e) => e.target.style.borderColor = '#1e3c72'}
+            onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
             required
           />
           <input
@@ -182,69 +222,187 @@ export const Login = ({ onLogin }) => {
             onChange={(e) => setPassword(e.target.value)}
             style={{
               width: '100%',
-              padding: '10px',
-              border: '1px solid #d1d5db',
+              padding: '14px',
+              border: '2px solid #e5e7eb',
               borderRadius: '8px',
               marginBottom: '16px',
               fontSize: '14px'
             }}
+            onFocus={(e) => e.target.style.borderColor = '#1e3c72'}
+            onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
             required
           />
+          
           <button
             type="submit"
             disabled={loading}
             style={{
               width: '100%',
-              background: '#667eea',
+              background: '#1e3c72',
               color: 'white',
-              padding: '10px',
+              padding: '14px',
               border: 'none',
               borderRadius: '8px',
               cursor: loading ? 'not-allowed' : 'pointer',
               fontSize: '16px',
               fontWeight: 'bold',
-              opacity: loading ? 0.7 : 1
+              marginBottom: '16px'
             }}
           >
-            {loading ? 'Please wait...' : (isLogin ? 'Login' : 'Register')}
+            {loading ? 'Please wait...' : (isLogin ? 'LOGIN' : 'REGISTER')}
           </button>
         </form>
         
+        {/* Divider */}
         <div style={{ 
-          margin: '16px 0', 
-          textAlign: 'center',
+          display: 'flex', 
+          alignItems: 'center', 
+          margin: '20px 0',
           color: '#9ca3af',
           fontSize: '14px'
         }}>
-          OR
+          <hr style={{ flex: 1, border: 'none', borderTop: '1px solid #e5e7eb' }} />
+          <span style={{ padding: '0 10px' }}>OR</span>
+          <hr style={{ flex: 1, border: 'none', borderTop: '1px solid #e5e7eb' }} />
         </div>
         
+        {/* Google Sign-In Button */}
         <button
           onClick={handleGoogleSignIn}
           disabled={loading}
           style={{
             width: '100%',
-            padding: '10px',
-            border: '1px solid #d1d5db',
+            padding: '12px',
+            border: '2px solid #e5e7eb',
             borderRadius: '8px',
             background: 'white',
             cursor: loading ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '8px',
+            gap: '12px',
             fontSize: '14px',
             fontWeight: '500',
-            opacity: loading ? 0.7 : 1
+            transition: 'all 0.3s'
           }}
+          onMouseEnter={(e) => e.target.style.borderColor = '#1e3c72'}
+          onMouseLeave={(e) => e.target.style.borderColor = '#e5e7eb'}
         >
           <img 
             src="https://www.google.com/favicon.ico" 
             alt="Google" 
-            style={{ width: '18px', height: '18px' }} 
+            style={{ width: '20px', height: '20px' }} 
           />
           Sign in with Google
         </button>
+        
+        {/* Forgot Password Link */}
+        <div style={{ textAlign: 'center', marginTop: '20px' }}>
+          <button
+            onClick={() => setShowForgotPassword(true)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#1e3c72',
+              cursor: 'pointer',
+              fontSize: '14px',
+              textDecoration: 'underline'
+            }}
+          >
+            Forgot Password?
+          </button>
+        </div>
+        
+        {/* Forgot Password Modal */}
+        {showForgotPassword && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}>
+            <div style={{
+              background: 'white',
+              borderRadius: '12px',
+              padding: '24px',
+              width: '90%',
+              maxWidth: '400px'
+            }}>
+              <h3 style={{ marginBottom: '16px', color: '#1e3c72' }}>Reset Password</h3>
+              <p style={{ marginBottom: '16px', color: '#666', fontSize: '14px' }}>
+                Enter your email address and we'll send you a password reset link.
+              </p>
+              <input
+                type="email"
+                placeholder="Email address"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '8px',
+                  marginBottom: '16px',
+                  fontSize: '14px'
+                }}
+              />
+              {resetMessage && (
+                <div style={{
+                  padding: '10px',
+                  borderRadius: '8px',
+                  marginBottom: '16px',
+                  fontSize: '13px',
+                  background: resetMessage.includes('✅') ? '#dcfce7' : '#fee2e2',
+                  color: resetMessage.includes('✅') ? '#16a34a' : '#dc2626'
+                }}>
+                  {resetMessage}
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button
+                  onClick={handleForgotPassword}
+                  disabled={loading}
+                  style={{
+                    flex: 1,
+                    background: '#1e3c72',
+                    color: 'white',
+                    padding: '12px',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: loading ? 'not-allowed' : 'pointer',
+                    fontWeight: 'bold'
+                  }}
+                >
+                  {loading ? 'Sending...' : 'Send Reset Link'}
+                </button>
+                <button
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setResetMessage('');
+                    setResetEmail('');
+                  }}
+                  style={{
+                    flex: 1,
+                    background: '#9ca3af',
+                    color: 'white',
+                    padding: '12px',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
